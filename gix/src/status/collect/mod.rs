@@ -148,7 +148,7 @@ impl<P: gix_utils::progress::Progress> Platform<'_, P> {
                     &index,
                     Some(&mut pathspec),
                     self.tree_index_renames,
-                    |change| {
+                    |change, _| {
                         let action = if should_interrupt() {
                             std::ops::ControlFlow::Break(())
                         } else {
