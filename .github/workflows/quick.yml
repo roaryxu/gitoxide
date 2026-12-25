@@ -1,0 +1,20 @@
+name: quick
+on:
+  push:
+    branches: ["quick/macos"]
+permissions:
+  contents: read
+env:
+  CARGO_TERM_COLOR: never
+jobs:
+  test:
+    runs-on: macos-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: rustup update stable && rustup default stable
+      - name: new integration tests
+        run: cargo test --locked -p gitoxide-core --test control_characters --no-fail-fast
+      - name: all tests of the crate with networking
+        if: always()
+        run: cargo test --locked -p gitoxide-core --features blocking-client --no-fail-fast
