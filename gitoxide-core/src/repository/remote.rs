@@ -375,6 +375,59 @@ mod refs_impl {
         }
         Ok(())
     }
+    #[cfg(test)]
+    mod tests {
+        use gix::{ObjectId, bstr::BString, protocol::handshake::Ref};
+
+        #[test]
+        fn names_and_targets_sent_by_the_server_are_escaped() -> gix_testtools::TestResult {
+            let object = ObjectId::null(gix::hash::Kind::Sha1);
+            let full_ref_name = BString::from("refs/heads/name-\x1b[31m");
+            let target = BString::from("refs/heads/target-\x1b[31m");
+            let refs = [
+                Ref::Direct {
+                    full_ref_name: "refs/heads/ordinary".into(),
+                    object,
+                },
+                Ref::Direct {
+                    full_ref_name: full_ref_name.clone(),
+                    object,
+                },
+                Ref::Peeled {
+                    full_ref_name: full_ref_name.clone(),
+                    tag: object,
+                    object,
+                },
+                Ref::Symbolic {
+                    full_ref_name: full_ref_name.clone(),
+                    target: target.clone(),
+                    tag: None,
+                    object,
+                },
+                Ref::Symbolic {
+                    full_ref_name: full_ref_name.clone(),
+                    target: target.clone(),
+                    tag: Some(object),
+                    object,
+                },
+                Ref::Unborn { full_ref_name, target },
+            ];
+            let mut out = Vec::new();
+            super::print(&mut out, &refs)?;
+            assert_eq!(
+                String::from_utf8(out)?.replace(&object.to_string(), "<id>"),
+                r#"<id> refs/heads/ordinary
+<id> "refs/heads/name-\x1b[31m"
+<id> "refs/heads/name-\x1b[31m" object:<id>
+<id> "refs/heads/name-\x1b[31m" symref-target:"refs/heads/target-\x1b[31m"
+<id> "refs/heads/name-\x1b[31m" symref-target:"refs/heads/target-\x1b[31m" peeled:<id>
+unborn "refs/heads/name-\x1b[31m" symref-target:"refs/heads/target-\x1b[31m"
+"#,
+                "only names and targets with control characters are quoted"
+            );
+            Ok(())
+        }
+    }
 }
 #[cfg(any(feature = "blocking-client", feature = "async-client"))]
 pub use refs_impl::{JsonRef, refs, refs_fn as refs};
